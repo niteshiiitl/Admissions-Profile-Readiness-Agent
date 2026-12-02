@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AdmissionsAgent-Eval — AI Admissions Readiness</title>
+<style>
+  :root {
+    --bg: #0b1120; --panel: #131a2e; --panel2: #1a2340; --border: #263252;
+    --text: #e6ebf5; --muted: #8b98b8; --accent: #5b8cff; --accent2: #7c5bff;
+    --safe: #2ecc71; --target: #f39c12; --reach: #e74c3c; --mono: 'Cascadia Code', 'Consolas', monospace;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; min-height:100vh; }
+  .wrap { max-width:1100px; margin:0 auto; padding:24px 20px 60px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:28px; flex-wrap:wrap; }
+  .brand h1 { font-size:1.5rem; background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .brand p { color:var(--muted); font-size:.85rem; margin-top:2px; }
+  .pill { font-size:.75rem; padding:4px 12px; border-radius:999px; border:1px solid var(--border); background:var(--panel); color:var(--muted); }
+  .pill.ok { color:var(--safe); border-color:rgba(46,204,113,.4); }
+  .pill.bad { color:var(--reach); border-color:rgba(231,76,60,.4); }
+
+  .grid { display:grid; grid-template-columns:380px 1fr; gap:20px; align-items:start; }
+  @media (max-width:900px){ .grid{ grid-template-columns:1fr; } }
+
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:20px; }
+  .card h2 { font-size:.95rem; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-bottom:16px; }
+  label { display:block; font-size:.78rem; color:var(--muted); margin:12px 0 4px; }
+  input, textarea, select { width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:9px 11px; font-size:.9rem; }
+  input:focus, textarea:focus { outline:none; border-color:var(--accent); }
+  textarea { resize:vertical; min-height:70px; font-family:inherit; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  button[type=submit] { width:100%; margin-top:18px; padding:12px; border:none; border-radius:9px; font-size:1rem; font-weight:600; color:#fff; cursor:pointer; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:opacity .2s; }
+  button[type=submit]:disabled { opacity:.5; cursor:wait; }
+  .preset { margin-top:14px; font-size:.75rem; color:var(--muted); }
+  .preset a { color:var(--accent); cursor:pointer; text-decoration:underline; }
+
+  #report .empty { color:var(--muted); font-size:.9rem; padding:30px 0; text-align:center; }
+  .summary { background:var(--panel2); border-radius:10px; padding:14px 16px; margin-bottom:18px; font-size:.92rem; line-height:1.5; }
+  .strategy { background:rgba(91,140,255,.08); border:1px solid rgba(91,140,255,.25); border-radius:10px; padding:14px 16px; font-size:.88rem; line-height:1.55; margin-bottom:18px; }
+  .meta { display:flex; gap:18px; font-family:var(--mono); font-size:.78rem; color:var(--muted); margin-bottom:18px; flex-wrap:wrap; }
+  .meta b { color:var(--text); }
+
+  .match { background:var(--panel2); border:1px solid var(--border); border-radius:12px; padding:16px 18px; margin-bottom:12px; position:relative; overflow:hidden; }
+  .match .bar { position:absolute; left:0; top:0; bottom:0; width:4px; }
+  .match h3 { font-size:.98rem; margin-bottom:2px; }
+  .match .sub { color:var(--muted); font-size:.8rem; margin-bottom:10px; }
+  .tier { position:absolute; top:14px; right:16px; font-size:.7rem; font-weight:700; padding:3px 10px; border-radius:999px; letter-spacing:.05em; }
+  .t-Safe { background:rgba(46,204,113,.15); color:var(--safe); border:1px solid rgba(46,204,113,.4); }
+  .t-Target { background:rgba(243,156,18,.15); color:var(--target); border:1px solid rgba(243,156,18,.4); }
+  .t-Reach { background:rgba(231,76,60,.15); color:var(--reach); border:1px solid rgba(231,76,60,.4); }
+  .score { font-family:var(--mono); font-size:.8rem; color:var(--accent); margin-bottom:10px; }
+  .tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .tag { font-size:.68rem; padding:2px 8px; background:var(--panel); border:1px solid var(--border); border-radius:6px; color:var(--muted); }
+  .match h4 { font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.07em; margin:10px 0 4px; }
+  .match ul { padding-left:18px; font-size:.82rem; line-height:1.5; }
+  .match ul li { margin:2px 0; }
+  .warn li { color:#ff9b8a; } .gap li { color:var(--muted); } .step li { color:#b8e0ff; }
+
+  #stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-bottom:16px; }
+  .stat { background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:12px; text-align:center; }
+  .stat .v { font-family:var(--mono); font-size:1.05rem; color:var(--accent); }
+  .stat .k { font-size:.68rem; color:var(--muted); margin-top:4px; text-transform:uppercase; letter-spacing:.05em; }
+  table { width:100%; border-collapse:collapse; font-size:.78rem; }
+  th { text-align:left; color:var(--muted); font-weight:600; padding:6px 8px; border-bottom:1px solid var(--border); font-size:.7rem; text-transform:uppercase; }
+  td { padding:7px 8px; border-bottom:1px solid rgba(38,50,82,.5); font-family:var(--mono); }
+  tr.clickable { cursor:pointer; } tr.clickable:hover { background:var(--panel2); }
+  .fb { color:var(--target); } .err { color:var(--reach); }
+  .spinner { display:inline-block; width:16px; height:16px; border:2px solid var(--accent); border-top-color:transparent; border-radius:50%; animation:spin .8s linear infinite; vertical-align:-3px; margin-right:8px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  footer { text-align:center; color:var(--muted); font-size:.72rem; margin-top:40px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>AdmissionsAgent-Eval</h1>
+      <p>AI global admissions &amp; profile readiness — RAG + deterministic eligibility + step-level observability</p>
+    </div>
+    <div id="health" class="pill">checking…</div>
+  </header>
+
+  <div class="grid">
+    <!-- ============ LEFT: profile form ============ -->
+    <form id="form" class="card">
+      <h2>Student Profile</h2>
+      <label>Name</label>
+      <input name="name" required placeholder="Ananya Sharma">
+      <label>Degree Background</label>
+      <input name="degree_background" required placeholder="B.Tech Computer Science, NIT Trichy">
+      <div class="row2">
+        <div><label>GPA (10-point)</label><input name="gpa_10_scale" type="number" step="0.1" min="0" max="10" required placeholder="9.1"></div>
+        <div><label>IELTS (optional)</label><input name="ielts_score" type="number" step="0.5" min="0" max="9" placeholder="8.0"></div>
+      </div>
+      <div class="row2">
+        <div><label>GRE (optional)</label><input name="gre_score" type="number" min="260" max="340" placeholder="325"></div>
+        <div><label>Budget (USD / year)</label><input name="budget_usd_per_year" type="number" min="0" required placeholder="45000"></div>
+      </div>
+      <label>Target Countries (comma-separated)</label>
+      <input name="target_countries" placeholder="USA, Singapore">
+      <label>Research &amp; Projects</label>
+      <textarea name="research_and_projects" placeholder="Published a workshop paper on transformer distillation; GSoC contributor…"></textarea>
+      <button type="submit" id="go">Evaluate Readiness</button>
+      <div class="preset">Try a preset: <a data-preset="0">Strong (9.1 GPA)</a> · <a data-preset="1">Budget (7.2 GPA)</a> · <a data-preset="2">Balanced (8.4)</a> · <a data-preset="3">Low (6.9)</a> · <a data-preset="4">Elite (8.8)</a></div>
+    </form>
+
+    <!-- ============ RIGHT: report ============ -->
+    <div>
+      <div id="report" class="card">
+        <h2>Readiness Report</h2>
+        <div class="empty" id="reportBody">Fill the profile and hit <b>Evaluate Readiness</b> — the agent will retrieve programs, verify eligibility deterministically, and synthesize a strategy (10–60 s).</div>
+      </div>
+
+      <div class="card" style="margin-top:20px;">
+        <h2>Live Telemetry <span style="float:right; font-size:.7rem; text-transform:none;"><a href="javascript:loadTraces()">refresh</a></span></h2>
+        <div id="stats"></div>
+        <table>
+          <thead><tr><th>Request</th><th>Student</th><th>Latency</th><th>Tokens</th><th>Cost</th><th>Status</th></tr></thead>
+          <tbody id="traceRows"><tr><td colspan="6" style="color:var(--muted)">No traces yet.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer>AdmissionsAgent-Eval · FastAPI · LangChain/Groq (gpt-oss-20b → 120b fallback) · ChromaDB + MiniLM · LLM-as-judge evals · <a href="/docs" target="_blank">API docs</a></footer>
+</div>
+
+<script>
+const PRESETS = [
+  {name:"Ananya Sharma", degree_background:"B.Tech Computer Science, NIT Trichy", gpa_10_scale:9.1, ielts_score:8.0, gre_score:325, budget_usd_per_year:45000, target_countries:"USA, Singapore", research_and_projects:"Published a workshop paper on transformer distillation; built a recommendation system used by 10k users; GSoC contributor."},
+  {name:"Rahul Verma", degree_background:"B.Sc. Statistics, University of Delhi", gpa_10_scale:7.2, ielts_score:6.5, budget_usd_per_year:8000, target_countries:"Germany, UK", research_and_projects:"Thesis on Bayesian optimisation; two Kaggle top-10 finishes; limited deep-learning coursework."},
+  {name:"Sneha Iyer", degree_background:"B.E. Electronics and Communication, Anna University", gpa_10_scale:8.4, ielts_score:7.0, gre_score:310, budget_usd_per_year:30000, target_countries:"Canada, USA", research_and_projects:"Embedded ML intern at Bosch; edge YOLO deployment on Jetson; no formal research output."},
+  {name:"Arjun Nair", degree_background:"B.Tech Information Technology, VIT Vellore", gpa_10_scale:6.9, ielts_score:6.0, budget_usd_per_year:5000, target_countries:"Germany", research_and_projects:"Chatbot capstone; freelance web developer; weak math background; wants affordable applied AI."},
+  {name:"Priya Menon", degree_background:"B.Tech Computer Science, IIIT Hyderabad", gpa_10_scale:8.8, ielts_score:7.5, gre_score:332, budget_usd_per_year:60000, target_countries:"USA, UK, Switzerland", research_and_projects:"First-author ACL short paper on low-resource NLP; research intern at MSR India; Indic LMs in production."}
+];
+
+const $ = s => document.querySelector(s);
+const fmt = n => Number(n||0).toLocaleString('en-US');
+
+// ---- health ----
+async function loadHealth(){
+  try {
+    const r = await fetch('/health'); const j = await r.json();
+    const el = $('#health');
+    el.textContent = j.status === 'ok' ? `● healthy · ${j.primary_model}` : `● ${j.status}`;
+    el.className = 'pill ' + (j.status === 'ok' ? 'ok' : 'bad');
+  } catch { $('#health').textContent = '● offline'; $('#health').className = 'pill bad'; }
+}
+
+// ---- presets ----
+document.querySelectorAll('[data-preset]').forEach(a => a.onclick = () => {
+  const p = PRESETS[+a.dataset.preset], f = $('#form');
+  for (const k in p) f.elements[k].value = p[k];
+});
+
+// ---- submit ----
+$('#form').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target, btn = $('#go'), body = $('#reportBody');
+  const raw = Object.fromEntries(new FormData(f));
+  const payload = {
+    name: raw.name, degree_background: raw.degree_background,
+    gpa_10_scale: +raw.gpa_10_scale,
+    ielts_score: raw.ielts_score ? +raw.ielts_score : null,
+    gre_score: raw.gre_score ? +raw.gre_score : null,
+    budget_usd_per_year: +raw.budget_usd_per_year,
+    target_countries: (raw.target_countries||'').split(',').map(s=>s.trim()).filter(Boolean),
+    research_and_projects: raw.research_and_projects || ''
+  };
+  btn.disabled = true;
+  const t0 = performance.now();
+  body.innerHTML = `<span class="spinner"></span>Running traced pipeline — retrieval → agent reasoning → structured output… <span id="elapsed" style="font-family:var(--mono);color:var(--muted)"></span>`;
+  const tick = setInterval(() => $('#elapsed') && ($('#elapsed').textContent = ((performance.now()-t0)/1000).toFixed(1)+' s'), 200);
+  try {
+    const r = await fetch('/evaluate-profile', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+    if (!r.ok) { const e = await r.json(); throw new Error(e.detail || r.statusText); }
+    const rep = await r.json();
+    renderReport(rep);
+    loadTraces();
+  } catch (err) {
+    body.innerHTML = `<div class="empty" style="color:var(--reach)">❌ ${err.message}</div>`;
+  } finally { clearInterval(tick); btn.disabled = false; }
+};
+
+function renderReport(r){
+  const matches = (r.top_matches||[]).map(m => `
+    <div class="match">
+      <div class="bar" style="background:${tierColor(m.readiness_tier)}"></div>
+      <span class="tier t-${m.readiness_tier}">${m.readiness_tier}</span>
+      <h3>${m.university}</h3>
+      <div class="sub">${m.program_name} · ${m.country} · <span style="font-family:var(--mono)">${m.program_id}</span></div>
+      <div class="score">match ${m.match_score}/100</div>
+      ${m.eligibility_warnings?.length ? `<h4>⚠ Eligibility warnings</h4><ul class="warn">${m.eligibility_warnings.map(w=>`<li>${w}</li>`).join('')}</ul>` : ''}
+      ${m.profile_gaps?.length ? `<h4>Profile gaps</h4><ul class="gap">${m.profile_gaps.map(g=>`<li>${g}</li>`).join('')}</ul>` : ''}
+      ${m.actionable_next_steps?.length ? `<h4>✓ Next steps</h4><ul class="step">${m.actionable_next_steps.map(s=>`<li>${s}</li>`).join('')}</ul>` : ''}
+    </div>`).join('');
+  $('#reportBody').innerHTML = `
+    <div class="summary">${r.student_summary}</div>
+    <div class="strategy"><b>Strategy —</b> ${r.overall_strategy}</div>
+    <div class="meta">
+      <span>request <b>${r.request_id}</b></span>
+      <span>latency <b>${fmt(r.total_latency_ms)} ms</b></span>
+      <span>cost <b>$${(+r.estimated_cost_usd).toFixed(6)}</b></span>
+    </div>
+    ${matches || '<div class="empty">No matches returned.</div>'}`;
+}
+const tierColor = t => t==='Safe' ? 'var(--safe)' : t==='Target' ? 'var(--target)' : 'var(--reach)';
+
+// ---- traces ----
+async function loadTraces(){
+  try {
+    const r = await fetch('/traces?limit=20'); const j = await r.json();
+    const s = j.stats || {};
+    $('#stats').innerHTML = [
+      [fmt(s.total_traces||0),'requests'],
+      [fmt(s.p50_latency_ms||0)+' ms','p50 latency'],
+      [fmt(s.p95_latency_ms||0)+' ms','p95 latency'],
+      [fmt(s.total_tokens||0),'tokens'],
+      ['$'+(+(s.total_estimated_cost_usd||0)).toFixed(6),'est. cost'],
+      [`${s.error_count||0} err / ${s.fallback_count||0} fb`,'errors/fallbacks']
+    ].map(x=>`<div class="stat"><div class="v">${x[0]}</div><div class="k">${x[1]}</div></div>`).join('');
+    const rows = (j.recent_traces||[]).map(t => `
+      <tr class="clickable" onclick='this.nextSibling && this.nextSibling.remove()'>
+        <td>${t.request_id}</td><td>${t.student_name||'—'}</td>
+        <td>${fmt(t.total_latency_ms)} ms</td>
+        <td>${fmt(t.total_tokens)}</td>
+        <td>$${(+(t.estimated_cost_usd||0)).toFixed(6)}</td>
+        <td class="${t.status==='ok'?'':(t.status==='error'?'err':'fb')}">${t.status}${t.fallback_events?.length?` (+${t.fallback_events.length}fb)`:''}</td>
+      </tr>`).join('');
+    $('#traceRows').innerHTML = rows || '<tr><td colspan="6" style="color:var(--muted)">No traces yet.</td></tr>';
+  } catch {}
+}
+
+loadHealth(); loadTraces(); setInterval(loadHealth, 30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Environment — never commit secrets
+.env
+
+# ChromaDB vector store (re-ingested on first request)
+vector_store/
+
+# Telemetry logs (can be large; regenerated at runtime)
+logs/
+
+# Eval outputs (optional — remove this line if you want them in the repo)
+evals/eval_results.json
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
